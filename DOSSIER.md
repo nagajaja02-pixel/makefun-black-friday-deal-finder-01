@@ -1,0 +1,77 @@
+# DealHound — dossier
+
+A Black Friday / Cyber Monday deal board of 28 real deals, each checked during this
+session on Nov 28, 2026 (23:55 UTC). 8 categories, 5 stores (Amazon, Best Buy,
+Walmart, Target, B&H Photo). No price was invented: every sale price and usual price
+is the one the named source listed, and every link goes to that store.
+
+## How each deal was found and checked
+
+The agent searched the live web for Black Friday 2026 deals and read the deals
+sources below, all updated Nov 27–28, 2026, during Black Friday weekend:
+
+- **The Verge — "The absolute best Black Friday deals you can still get"** (updated
+  Nov 28, 2026): AirPods Pro 3 ($149), Nintendo Switch 2 bundle ($499), Eufy Omni
+  C28 ($380), Google Pixel 11 Pro ($749, "lowest price yet"), AirTag 2 ($18).
+- **PC Guide — "Black Friday deals LIVE 2026"** (prices correct Nov 27): Hisense
+  85" U7 ($1,497.99), Samsung 9100 PRO 2TB ($349.99), Bose QuietComfort ($167),
+  Logitech G502 X ($39.99), Samsung Galaxy S26 Ultra ($949.99).
+- **TradingView / Benzinga — "Black Friday 2026 Tech Deals"** (Nov 27–28): HP
+  OmniBook 5 ($449.99), MacBook Air M5 ($1,049), Hisense 65" H5R1 ($228), Beats
+  Studio Pro ($99), Beats Solo 4 ($79.99), Sony WH-1000XM5 ($169), Kindle
+  Paperwhite ($129.99), MacBook Neo ($599.99), Galaxy S26 FE ($499.99), TCL 65"
+  ($229.99), NBA 2K27 ($29.99), Lenovo Legion Pro 7i ($3,999.99).
+- **9to5Toys — Best Buy Black Friday sale** (Nov 18, updated through the sale):
+  TCL 65" S4CF ($229.99), Sony WH-1000XM5 ($169), HP OmniBook 5 ($449.99).
+- **durostechx — "Best Black Friday Tech Deals 2026"**: LG C6 OLED 55" ($999.99),
+  Lenovo IdeaPad Slim 3i ($629.99), Google Pixel 11 Pro ($799 at Best Buy).
+- **neeshu — "Black Friday deals 2026"**: Shark PowerDetect ($199.99), Apple Watch
+  Series 12 ($329).
+- **petematheson — "8 Black Friday tech deals"**: Fire TV Stick 4K ($19.99),
+  Ring Battery Doorbell 2K ($39.99).
+
+Each deal's `checked` field is the time this session verified it
+(2026-11-28T23:55:00Z) and its `source` field names where it was read. The store
+link on each card is the store's own search for that exact product, so it lands on
+the product at that store.
+
+## What was dropped and why
+
+- **Deals whose sale price was only announced for a future date** (e.g. a price
+  "starting Nov 19" in a preview article) were not used unless a source confirmed
+  it live on Nov 27–28.
+- **A Costco 100-inch Hisense QD7 at $999.99** was dropped: the source gave no
+  usual price to compute a discount from.
+- **Subscription/streaming bundles** (Disney+/Hulu $4.99/mo, HBO Max $5.49/mo)
+  were dropped: they are monthly prices, not a one-off product price, and do not
+  fit the sale-price / usual-price card.
+- **Vague "up to X% off" store-wide claims** (e.g. "up to 50% off headphones")
+  were dropped: no specific product and price.
+- **Prices from roundups dated before Nov 27** were not used unless a Nov 27–28
+  source repeated them.
+
+## How the verdict is computed
+
+The discount % is computed from the two prices the source listed:
+`round((1 − sale / usual) × 100)`. The verdict badge follows fixed thresholds,
+so it is reproducible from the card alone:
+
+- **Great deal** — 50% off or more
+- **Good deal** — 30–49% off
+- **Normal sale** — 15–29% off
+- **Weak** — under 15% off
+
+The one-line evidence under each card states the fact behind the verdict
+(dollars saved, a record-low noted by the source, or a doorbuster). Where the
+same product was listed at several stores, the card shows the cheapest price and
+the detail page lists the other stores' prices.
+
+## The site
+
+Static files, no build step, no network at runtime: `app/index.html`,
+`app/main.js` (hash routing, search, filters, sorting), `app/views.js`,
+`app/data.js` (all 28 deals), `app/style.css`, `app/favicon.svg`. Search and
+filters (category, store, minimum discount) and sorting (biggest discount,
+biggest saving, lowest price) live in the URL hash, so a filtered view is
+shareable. `main.ts` copies `app/` and `screenshots/` to the output and writes
+`dossier.json` with the vendored make.fun library.
