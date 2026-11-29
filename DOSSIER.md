@@ -53,18 +53,35 @@ the product at that store.
 ## How the verdict is computed
 
 The discount % is computed from the two prices the source listed:
-`round((1 − sale / usual) × 100)`. The verdict badge follows fixed thresholds,
-so it is reproducible from the card alone:
+`round((1 − sale / usual) × 100)`. The verdict badge is evidence-based, not
+just a discount threshold — a big cut with no evidence behind it is not called
+a verified low:
 
-- **Great deal** — 50% off or more
-- **Good deal** — 30–49% off
-- **Normal sale** — 15–29% off
-- **Weak** — under 15% off
+- **Verified low** — a source states the lowest price / all-time low, OR 2+
+  sources or stores agree on the same price. (5 deals: Pixel 11 Pro — The
+  Verge "lowest price yet", $749 at Amazon, Best Buy and Google; AirPods Pro 3
+  — The Verge's lowest price tracked, $149 at Amazon and Walmart; TCL 65"
+  S4CF — 9to5Toys and TradingView agree on $229.99; MacBook Air M5 —
+  TradingView and applescoop agree on $1,049; Switch 2 bundle — The Verge:
+  $499 at Amazon, $499.99 at Target.)
+- **Big markdown** — 50% off or more vs list price, with no low-price
+  evidence. (12 deals.)
+- **Good deal** — 30–49% off, no low-price evidence. (7 deals.)
+- **Routine sale** — under 30% off, no low-price evidence. (4 deals.)
 
-The one-line evidence under each card states the fact behind the verdict
-(dollars saved, a record-low noted by the source, or a doorbuster). Where the
-same product was listed at several stores, the card shows the cheapest price and
-the detail page lists the other stores' prices.
+Each card shows the one-line evidence behind its verdict plus the source name
+and how many sources back the price ("Source: The Verge · 2 sources"); the
+count is derived from the deal's `source` field. The **Top picks** row is the
+3 best verified deals (Pixel 11 Pro, AirPods Pro 3, TCL 65" S4CF), each with a
+one-line reason; the stats strip under it gives the deal count, store count,
+and total saved across Top picks ($690). Where the same product was listed at
+several stores, the card shows the cheapest price and the detail page lists the
+other stores' prices.
+
+Every link is a store **search** URL for that exact product — no direct
+product URL was seen on a source page this session, so every button reads
+"Search at \<Store\>" rather than claiming a product page. No price, usual
+price, store, or product was changed in this upgrade, and no deal was added.
 
 ## The site
 

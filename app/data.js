@@ -371,14 +371,77 @@ export function saving(d) {
   return +(d.was - d.price).toFixed(2);
 }
 
-// Verdict from the discount alone, so it is reproducible from the two prices:
-//   >= 50%  Great deal · 30-49%  Good deal · 15-29%  Normal sale · < 15%  Weak
+// Short source name + how many independent sources/stores agree on the price.
+// Derived only from each deal's existing `source` field (abbreviation + count);
+// no new facts. A count of 2+ means two sources, or two stores, listed the same price.
+export const SOURCE_META = {
+  "hisense-h5r1-65": { sources: 1, src: "TradingView / Benzinga" },
+  "tcl-65-s4cf": { sources: 2, src: "9to5Toys / TradingView" },
+  "lg-c6-oled-55": { sources: 1, src: "durostechx" },
+  "hisense-u7-85": { sources: 1, src: "PC Guide" },
+  "hp-omnibook-5": { sources: 1, src: "TradingView" },
+  "macbook-air-m5-13": { sources: 2, src: "TradingView / applescoop" },
+  "macbook-neo-256": { sources: 1, src: "TradingView / Benzinga" },
+  "lenovo-ideapad-slim-3i": { sources: 1, src: "durostechx" },
+  "lenovo-legion-pro-7i": { sources: 1, src: "TradingView / Benzinga" },
+  "galaxy-s26-ultra": { sources: 1, src: "PC Guide" },
+  "pixel-11-pro": { sources: 3, src: "The Verge" },
+  "galaxy-s26-fe": { sources: 1, src: "TradingView" },
+  "airpods-pro-3": { sources: 2, src: "The Verge" },
+  "sony-xm5": { sources: 1, src: "TradingView" },
+  "bose-qc": { sources: 1, src: "PC Guide" },
+  "beats-studio-pro": { sources: 1, src: "TradingView / Benzinga" },
+  "beats-solo-4": { sources: 1, src: "TradingView / Benzinga" },
+  "switch2-mkw": { sources: 2, src: "The Verge" },
+  "logitech-g502x": { sources: 1, src: "PC Guide" },
+  "nba-2k27-ps5": { sources: 1, src: "TradingView / Benzinga" },
+  "shark-powerdetect": { sources: 1, src: "neeshu" },
+  "eufy-omni-c28": { sources: 1, src: "The Verge" },
+  "fire-tv-stick-4k": { sources: 1, src: "petematheson" },
+  "ring-doorbell-2k": { sources: 1, src: "petematheson" },
+  "kindle-paperwhite": { sources: 1, src: "TradingView / Benzinga" },
+  "apple-watch-12": { sources: 1, src: "neeshu" },
+  "airtag-2": { sources: 1, src: "The Verge" },
+  "samsung-9100pro-2tb": { sources: 1, src: "PC Guide" },
+};
+
+export function sourceMeta(d) {
+  return SOURCE_META[d.id] || { sources: 1, src: "—" };
+}
+
+// Verdict tiers (rules in DOSSIER.md). "Verified low" is evidence-based only:
+// a source states the lowest price / all-time low, or 2+ sources/stores agree
+// on the price. Otherwise the tier follows the discount alone:
+//   >= 50%  Big markdown · 30-49%  Good deal · < 30%  Routine sale
+const VERIFIED_LOW = new Set([
+  "tcl-65-s4cf", // 9to5Toys and TradingView agree on $229.99
+  "macbook-air-m5-13", // TradingView and applescoop agree on $1,049
+  "pixel-11-pro", // The Verge: "lowest price yet", $749 at Amazon, Best Buy and Google
+  "airpods-pro-3", // The Verge's lowest price tracked; $149 at Amazon and Walmart
+  "switch2-mkw", // The Verge: $499 at Amazon, $499.99 at Target
+]);
+
 export function verdict(d) {
+  if (VERIFIED_LOW.has(d.id)) return "Verified low";
   const p = discount(d);
-  if (p >= 50) return "Great deal";
+  if (p >= 50) return "Big markdown";
   if (p >= 30) return "Good deal";
-  if (p >= 15) return "Normal sale";
-  return "Weak";
+  return "Routine sale";
+}
+
+// Top picks: the 3 best verified deals (all "Verified low"), with a one-line why.
+export const TOP_PICKS = ["pixel-11-pro", "airpods-pro-3", "tcl-65-s4cf"];
+export const TOP_PICK_REASON = {
+  "pixel-11-pro": "Lowest price yet, confirmed at three stores ($749).",
+  "airpods-pro-3": "Lowest price tracked; $149 at both Amazon and Walmart.",
+  "tcl-65-s4cf": "Two sources agree on $229.99; 51% off a doorbuster TV.",
+};
+
+export function topPickSaving() {
+  return TOP_PICKS.reduce((sum, id) => {
+    const d = deals.find((x) => x.id === id);
+    return sum + (d ? saving(d) : 0);
+  }, 0);
 }
 
 export function cheapestNote(d) {

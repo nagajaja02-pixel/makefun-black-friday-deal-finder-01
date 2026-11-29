@@ -8,7 +8,7 @@
 // window.__shotReady is false while a page renders and true once it is on screen,
 // so a screenshot script knows when to capture.
 
-import { deals, discount, saving } from "./data.js";
+import { categories, deals, discount, saving, stores } from "./data.js";
 import { deal, list, missing, rows } from "./views.js";
 
 const app = document.getElementById("app");
@@ -58,13 +58,20 @@ function bindFilters(state) {
   const store = app.querySelector("#f-store");
   const min = app.querySelector("#f-min");
   const sort = app.querySelector("#f-sort");
+  const toggle = app.querySelector("#f-toggle");
+  const panel = app.querySelector("#f-panel");
+  const chips = [...app.querySelectorAll("#f-chips .chip")];
   const shown = app.querySelector(".deals");
   const count = app.querySelector(".count");
+  const syncChips = (value) => {
+    chips.forEach((c) => c.classList.toggle("on", c.dataset.cat === value));
+  };
   const refresh = () => {
     const s = { q: q.value, cat: cat.value, store: store.value, min: Number(min.value), sort: sort.value };
     const filtered = applyFilters(s);
     shown.innerHTML = rows(filtered);
-    count.textContent = `${filtered.length} of ${deals.length} deals`;
+    count.textContent = `${filtered.length} of ${deals.length} deals · ${categories.length} categories · ${stores.length} stores`;
+    syncChips(s.cat);
     writeState(s, true);
   };
   q.addEventListener("input", refresh);
@@ -72,6 +79,19 @@ function bindFilters(state) {
   store.addEventListener("change", refresh);
   min.addEventListener("change", refresh);
   sort.addEventListener("change", refresh);
+  if (toggle && panel) {
+    toggle.addEventListener("click", () => {
+      const open = panel.classList.toggle("open");
+      toggle.setAttribute("aria-expanded", String(open));
+      toggle.textContent = open ? "Hide filters" : "Filters";
+    });
+  }
+  chips.forEach((c) => {
+    c.addEventListener("click", () => {
+      cat.value = c.dataset.cat;
+      refresh();
+    });
+  });
 }
 
 function render() {
