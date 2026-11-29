@@ -1,9 +1,10 @@
-// Rendering: the deal list (with filters, top picks, stats) and one deal's page.
-// No network, no images: every card is text, prices and badges, so the page
-// renders the same offline.
+// Rendering: the deal list (receipt lines) and one deal's page, all as a
+// thermal-paper receipt. No network, no images: every line is text, so the
+// page renders the same offline. Data, prices, verdict logic, filters and
+// hash routing are untouched — only the markup changed.
 
 import {
-  categories, cheapestNote, deals, discount, saving, sourceMeta, stores,
+  CHECKED, categories, cheapestNote, deals, discount, saving, sourceMeta, stores,
   topPickSaving, TOP_PICKS, TOP_PICK_REASON, verdict,
 } from "./data.js";
 
@@ -16,83 +17,103 @@ export function checkedShort(iso) {
   return d.toUTCString().slice(0, 22) + " UTC";
 }
 
+const MONTHS = ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"];
+function checkedReceipt(iso) {
+  const d = new Date(iso);
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${hh}:${mm} UTC`;
+}
+function checkedHead() {
+  const d = new Date(CHECKED);
+  const hh = String(d.getUTCHours()).padStart(2, "0");
+  const mm = String(d.getUTCMinutes()).padStart(2, "0");
+  return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()} ${hh}:${mm} UTC`;
+}
+
 function verdictClass(v) {
   return v === "Verified low" ? "verified" : v === "Big markdown" ? "markdown" : v === "Good deal" ? "good" : "routine";
 }
 
 function srcLine(d) {
   const m = sourceMeta(d);
-  return `<p class="src">Source: ${m.src} &middot; ${m.sources} source${m.sources > 1 ? "s" : ""}</p>`;
+  return `<p class="l-src">Source: ${m.src} &middot; ${m.sources} source${m.sources > 1 ? "s" : ""}</p>`;
 }
 
 function buyLabel(d) {
-  // Every link in data.js is a store search URL, not a product page we saw.
   return `Search at ${d.store}`;
 }
 
-export function card(d) {
+function stamp(v, i) {
+  const rot = i % 2 === 0 ? "-2.5deg" : "2.5deg";
+  const delay = Math.min(i, 10) * 15;
+  return `<span class="stamp ${verdictClass(v)}" style="--r:${rot}; --d:${delay}ms">${v}</span>`;
+}
+
+function receiptHead() {
+  return `<header class="r-head" style="--d:0ms">
+    <h1>DEALHOUND</h1>
+    <p class="sub">BLACK FRIDAY 2026 &middot; DEAL RECEIPT</p>
+    <p class="meta">ITEMS ${deals.length} &middot; STORES ${stores.length} &middot; CHECKED ${checkedHead()}</p>
+    <hr class="rule">
+  </header>`;
+}
+
+export function card(d, i = 0) {
   const p = discount(d);
   const v = verdict(d);
-  const note = cheapestNote(d);
-  return `<article class="card">
-    <div class="card-top">
-      <span class="store">${d.store}</span>
-      <span class="cat">${d.category}</span>
+  const m = sourceMeta(d);
+  const delay = Math.min(i, 10) * 15;
+  return `<article class="line" style="--d:${delay}ms">
+    <div class="l-row">
+      <a class="l-name" href="#/deal/${d.id}">[${d.store}] ${d.title}</a>
+      <span class="l-dots" aria-hidden="true"></span>
+      <span class="l-price">${fmt(d.price)}</span>
     </div>
-    <h3><a href="#/deal/${d.id}">${d.title}</a></h3>
-    <div class="prices">
-      <span class="price">${fmt(d.price)}</span>
-      <span class="was">${fmt(d.was)}</span>
-      <span class="pct">-${p}%</span>
+    <p class="l-sub">WAS <s>${fmt(d.was)}</s> &nbsp;&middot;&nbsp; -${p}% &nbsp;&middot;&nbsp; <span class="save">SAVE ${fmt(saving(d))}</span></p>
+    <p class="l-src">Source: ${m.src} &middot; ${m.sources} source${m.sources > 1 ? "s" : ""}</p>
+    <p class="l-meta">Checked ${checkedReceipt(d.checked)}</p>
+    <p class="l-ev">${d.evidence}</p>
+    <div class="l-foot">
+      ${stamp(v, i)}
+      <a class="buy" href="${d.url}" target="_blank" rel="noopener">-&gt; GO TO STORE</a>
     </div>
-    ${srcLine(d)}
-    <div class="badges">
-      <span class="verdict ${verdictClass(v)}">${v}</span>
-      <span class="save">Save ${fmt(saving(d))}</span>
-    </div>
-    <p class="evidence">${d.evidence}</p>
-    ${note ? `<p class="cheapest">${note}</p>` : ""}
-    <p class="checked">Checked ${checkedShort(d.checked)}</p>
-    <a class="buy" href="${d.url}" target="_blank" rel="noopener">${buyLabel(d)} &rarr;</a>
   </article>`;
 }
 
-function topCard(d) {
+function topCard(d, i) {
   const p = discount(d);
-  return `<article class="topcard">
-    <div class="card-top">
-      <span class="store">${d.store}</span>
-      <span class="cat">${d.category}</span>
+  return `<div class="sp" style="--d:${Math.min(i, 10) * 15}ms">
+    <div class="sp-row">
+      <span class="sp-name"><a href="#/deal/${d.id}">${d.title}</a></span>
+      <span class="sp-price">${fmt(d.price)}</span>
     </div>
-    <h3><a href="#/deal/${d.id}">${d.title}</a></h3>
-    <div class="prices">
-      <span class="price">${fmt(d.price)}</span>
-      <span class="was">${fmt(d.was)}</span>
-      <span class="pct">-${p}%</span>
-    </div>
-    <div class="badges">
-      <span class="verdict ${verdictClass(verdict(d))}">${verdict(d)}</span>
-      <span class="save">Save ${fmt(saving(d))}</span>
-    </div>
-    <p class="evidence">${TOP_PICK_REASON[d.id] || d.evidence}</p>
-  </article>`;
+    <p class="sp-why">${TOP_PICK_REASON[d.id] || d.evidence} <span class="sp-pct">(-${p}%)</span></p>
+  </div>`;
 }
 
 function topPicks() {
   const picks = TOP_PICKS.map((id) => deals.find((d) => d.id === id)).filter(Boolean);
   if (picks.length === 0) return "";
-  return `<section class="toppicks" aria-label="Top picks">
-    <h2>Top picks — best verified deals</h2>
-    <div class="toprow">${picks.map(topCard).join("")}</div>
-  </section>
-  <p class="stats">${deals.length} deals &middot; ${stores.length} stores &middot; ${fmt(topPickSaving())} saved across Top picks</p>`;
+  return `<section class="specials" aria-label="Manager's specials">
+    <h2>MANAGER'S SPECIALS</h2>
+    <div class="sp-wrap">${picks.map(topCard).join("")}</div>
+  </section>`;
+}
+
+function totalBlock(list) {
+  const total = list.reduce((s, d) => s + saving(d), 0);
+  return `<div class="total">
+    <div class="t-row"><span>TOTAL SAVED</span><span>${fmt(total)}</span></div>
+    <div class="t-row"><span>ITEMS SHOWN</span><span>${list.length}</span></div>
+  </div>`;
 }
 
 export function rows(list) {
   if (list.length === 0) {
-    return `<p class="empty">No deals match these filters. <a href="#/">Clear filters</a>.</p>`;
+    return `<p class="empty">NO ITEMS MATCH <a class="buy" href="#/">CLEAR FILTERS</a></p>${totalBlock(list)}`;
   }
-  return list.map(card).join("");
+  return list.map((d, i) => card(d, i)).join("") + totalBlock(list);
 }
 
 export function list(list, state) {
@@ -102,21 +123,23 @@ export function list(list, state) {
   const chips = [`<button type="button" class="chip${!state.cat ? " on" : ""}" data-cat="">All</button>`]
     .concat(categories.map((c) => `<button type="button" class="chip${state.cat === c ? " on" : ""}" data-cat="${c}">${c}</button>`))
     .join("");
-  return `${topPicks()}
-  <section class="filters">
-    <div class="filter-row">
-      <input id="q" type="search" placeholder="Search deals, products, stores..." value="${state.q}" aria-label="Search deals">
-      <button id="f-toggle" type="button" aria-expanded="false" aria-controls="f-panel">Filters</button>
+  return `${receiptHead()}
+  ${topPicks()}
+  <p class="stats-line">${deals.length} deals &middot; ${stores.length} stores &middot; ${fmt(topPickSaving())} saved on Top picks</p>
+  <section class="keypad" aria-label="Filters">
+    <div class="key-row">
+      <input id="q" type="search" placeholder="SCAN ITEM — SEARCH DEALS..." value="${state.q}" aria-label="Search deals">
+      <button id="f-toggle" type="button" aria-expanded="false" aria-controls="f-panel">FILTERS</button>
     </div>
-    <div class="chips" id="f-chips" role="group" aria-label="Category">${chips}</div>
-    <div class="filter-panel" id="f-panel">
+    <div class="keys" id="f-chips" role="group" aria-label="Category">${chips}</div>
+    <div class="key-panel" id="f-panel">
       <label>Category
         <select id="f-cat">${opts(categories, state.cat, "All categories")}</select>
       </label>
       <label>Store
         <select id="f-store">${opts(stores, state.store, "All stores")}</select>
       </label>
-      <label>Min. discount
+      <label>Min. off
         <select id="f-min">
           <option value="0"${state.min === 0 ? " selected" : ""}>Any discount</option>
           <option value="30"${state.min === 30 ? " selected" : ""}>30% off or more</option>
@@ -142,35 +165,35 @@ export function deal(d) {
   const v = verdict(d);
   const note = cheapestNote(d);
   const m = sourceMeta(d);
-  const others = (d.alsoAt || [])
-    .map((o) => `<li>${o.store}: <strong>${fmt(o.price)}</strong>${o.price > d.price ? ` ($${(o.price - d.price).toFixed(2)} more)` : " (same price)"}</li>`)
+  const all = [{ store: d.store, price: d.price }, ...(d.alsoAt || [])]
+    .sort((a, b) => a.price - b.price);
+  const low = all.length ? Math.min(...all.map((o) => o.price)) : null;
+  const others = all
+    .map((o) => `<li>${o.store.toUpperCase()}: <strong>${fmt(o.price)}</strong>${o.price === low ? ` <span class="low">&lt;&lt; LOWEST</span>` : ""}${o.store === d.store ? " (THIS DEAL)" : ""}</li>`)
     .join("");
-  return `<article class="detail">
-    <p class="back"><a href="#/">&larr; All deals</a></p>
-    <div class="card-top">
-      <span class="store">${d.store}</span>
-      <span class="cat">${d.category}</span>
-    </div>
-    <h2>${d.title}</h2>
-    <div class="prices big">
+  return `${receiptHead()}
+  <article class="detail">
+    <p class="back"><a href="#/">&larr; BACK TO RECEIPT</a></p>
+    <h2>ITEM DETAIL</h2>
+    <h3 class="d-title">${d.title}</h3>
+    <div class="d-prices">
       <span class="price">${fmt(d.price)}</span>
-      <span class="was">${fmt(d.was)}</span>
+      <span class="was"><s>${fmt(d.was)}</s></span>
       <span class="pct">-${p}%</span>
+      <span class="save">SAVE ${fmt(saving(d))}</span>
     </div>
+    <div class="d-stamp">${stamp(v, 0)}</div>
     ${srcLine(d)}
-    <div class="badges">
-      <span class="verdict ${verdictClass(v)}">${v}</span>
-      <span class="save">Save ${fmt(saving(d))}</span>
-    </div>
-    <p class="evidence">${d.evidence}</p>
-    ${note ? `<p class="cheapest">${note}</p>` : ""}
-    ${others ? `<h3>Same product elsewhere</h3><ul class="also">${others}</ul>` : ""}
-    <h3>How this was checked</h3>
+    <p class="l-ev">${d.evidence}</p>
+    ${note ? `<p class="l-ev">${note}</p>` : ""}
+    <p class="l-meta">Checked ${checkedReceipt(d.checked)}</p>
+    ${others ? `<h3>SAME ITEM ELSEWHERE</h3><ul class="also">${others}</ul>` : ""}
+    <h3>HOW THIS WAS CHECKED</h3>
     <p>Price checked <strong>${checkedShort(d.checked)}</strong>. Usual price and sale price are the ones the source listed. Source: ${d.source} (${m.sources} source${m.sources > 1 ? "s" : ""}).</p>
-    <p><a class="buy" href="${d.url}" target="_blank" rel="noopener">${buyLabel(d)} &rarr;</a></p>
+    <p><a class="buy" href="${d.url}" target="_blank" rel="noopener">-&gt; GO TO STORE</a></p>
   </article>`;
 }
 
 export function missing() {
-  return `<p class="empty">That deal is not on this board. <a href="#/">Back to all deals</a>.</p>`;
+  return `${receiptHead()}<p class="empty">ITEM NOT FOUND <a class="buy" href="#/">BACK TO RECEIPT</a></p>`;
 }

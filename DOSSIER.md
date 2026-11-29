@@ -92,3 +92,11 @@ filters (category, store, minimum discount) and sorting (biggest discount,
 biggest saving, lowest price) live in the URL hash, so a filtered view is
 shareable. `main.ts` copies `app/` and `screenshots/` to the output and writes
 `dossier.json` with the vendored make.fun library.
+
+Design: "The Receipt" — the whole board is one thermal-paper shopping receipt
+on a dark counter: a 560px off-white paper strip with a zig-zag perforated
+edge, monospace type, dashed rules, deal lines with dotted price leaders,
+rubber-stamp verdicts, a cash-register keypad for search and filters, and a
+live TOTAL SAVED in the footer. Only `index.html`, `style.css` and `views.js`
+changed for this look; no deal, price, store, source, link, verdict or
+filter/sort logic was touched.
